@@ -16,6 +16,7 @@ include(GNUInstallDirs)
 include(FindPkgConfig)
 include(CheckIncludeFileCXX)
 
+option(MDDM "Install configuration for MDDM?" OFF)
 option(SDDM "Install configuration for SDDM?" OFF)
 
 pkg_check_modules(MIRAL miral>=5.5 REQUIRED IMPORTED_TARGET)
@@ -110,6 +111,13 @@ install(PROGRAMS
 install(FILES ${CMAKE_SOURCE_DIR}/systemd/usr/lib/systemd/user/miriway-session.target
     DESTINATION lib/systemd/user/
 )
+if(MDDM)
+    configure_file(${CMAKE_SOURCE_DIR}/mddm/miriway.conf.in
+        ${CMAKE_BINARY_DIR}/mddm/miriway.conf @ONLY)
+    install(FILES ${CMAKE_BINARY_DIR}/mddm/miriway.conf
+        DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}/mddm.conf.d/
+    )
+endif()
 if(SDDM)
     configure_file(${CMAKE_SOURCE_DIR}/sddm/miriway.conf.in
         ${CMAKE_BINARY_DIR}/sddm/miriway.conf @ONLY)
