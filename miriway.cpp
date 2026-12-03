@@ -522,19 +522,19 @@ int main(int argc, char const* argv[])
         using State = DecorationStyle::State;
         using Metric = DecorationStyle::Metric;
 
-        decoration_style.set_color(Element::title, State::focused,          0x00, 0x00, 0x00);
-        decoration_style.set_color(Element::title, State::unfocused,        0x00, 0x00, 0x00, 0xef);
-        decoration_style.set_color(Element::background, State::focused,     0xff, 0xff, 0xff);
-        decoration_style.set_color(Element::background, State::unfocused,   0xfa, 0xfa, 0xfa, 0xef);
-        decoration_style.set_color(Element::button, State::normal,          0xff, 0xff, 0xff);
-        decoration_style.set_color(Element::button, State::hovered,         0xdf, 0xff, 0xff);
-        decoration_style.set_color(Element::button, State::unfocused,       0xfa, 0xfa, 0xfa, 0xef);
-        decoration_style.set_color(Element::close_button, State::normal,    0xff, 0xff, 0xff);
-        decoration_style.set_color(Element::close_button, State::hovered,   0xff, 0xdf, 0xdf);
-        decoration_style.set_color(Element::close_button, State::unfocused, 0xfa, 0xfa, 0xfa, 0xef);
+        decoration_style.set_color(Element::title, State::focused,          0xff, 0xff, 0xff);
+        decoration_style.set_color(Element::background, State::focused,     0x3f, 0x3f, 0x3f);
+        decoration_style.set_color(Element::button, State::normal,          0x3f, 0x3f, 0x3f);
+        decoration_style.set_color(Element::close_button, State::normal,    0x3f, 0x3f, 0x3f);
+        decoration_style.set_color(Element::title, State::unfocused,        0xaf, 0xaf, 0xaf, 0xef);
+        decoration_style.set_color(Element::background, State::unfocused,   0x1f, 0x1f, 0x1f, 0xef);
+        decoration_style.set_color(Element::button, State::unfocused,       0x1f, 0x1f, 0x1f, 0xef);
+        decoration_style.set_color(Element::close_button, State::unfocused, 0x1f, 0x1f, 0x1f, 0xef);
+        decoration_style.set_color(Element::button, State::hovered,         0x7f, 0x7f, 0x7f);
+        decoration_style.set_color(Element::close_button, State::hovered,   0xff, 0x7f, 0x7f);
         decoration_style.set_metric(Metric::side_border_width, 4);
         decoration_style.set_metric(Metric::bottom_border_height, 4);
-        decoration_style.set_metric(Metric::corner_radius, 6);
+        decoration_style.set_metric(Metric::corner_radius, 12);
     }
 #endif
 
