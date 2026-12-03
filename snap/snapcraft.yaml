@@ -236,8 +236,8 @@ parts:
     plugin: dump
     source: waybar
     organize:
-      config: waybar/config
-      snap-config: waybar/snap-config
+      config-snap: waybar/config
+      config-alan_g: waybar/config-alan_g
       style.css: waybar/style.css
 
   snap-utils:

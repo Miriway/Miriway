@@ -32,6 +32,6 @@ EOT
 ###################################################################
 # Ensure we have a waybar config file with the fixed options
 mkdir -p -m 755 "$(dirname "${waybar_config}")"
-sed "s|@SNAP_INSTANCE_NAME@|${SNAP_INSTANCE_NAME}|g" "$SNAP"/waybar/snap-config > "${waybar_config}"
+sed "s|@SNAP_INSTANCE_NAME@|${SNAP_INSTANCE_NAME}|g" "$SNAP"/waybar/config > "${waybar_config}"
 cp "$SNAP"/waybar/style.css "${waybar_style}"
 ###################################################################

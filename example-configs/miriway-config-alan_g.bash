@@ -135,5 +135,5 @@ EOT
 waybar_source="$(dirname "$0")/../waybar"
 threads=$(grep -c '^cpu[0-9]' /proc/stat)
 cpu_icons=$(printf '{icon%s}' $(seq 0 $((threads - 1))))
-sed "s|@CPU_ICONS@|${cpu_icons}|" "${waybar_source}/config" > "${waybar_config}"
+sed "s|@CPU_ICONS@|${cpu_icons}|" "${waybar_source}/config-alan_g" > "${waybar_config}"
 cp "${waybar_source}/style.css" "${waybar_style}"
