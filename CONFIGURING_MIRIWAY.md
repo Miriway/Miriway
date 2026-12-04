@@ -17,7 +17,7 @@ The easiest way to create a user configuration is to run:
 
 This interactive utility can generate `miriway-shell.config`,
 `miriway-shell.settings`, and optional component configuration such as
-`yambar/config.yml`.
+`waybar/config` and `waybar/style.css`.
 
 The `lxqt` profile also selects the Breeze icon theme in `lxqt/lxqt.conf`,
 preserving other LXQt settings.
@@ -38,7 +38,7 @@ Useful options include:
     miriway-setup --profile desktop --background /path/to/image
     miriway-setup --profile desktop --terminal kgx
     miriway-setup --profile desktop --launcher synapse
-    miriway-setup --profile desktop --panel yambar
+    miriway-setup --profile desktop --panel waybar
 
 Existing configuration files are backed up before replacement unless
 `--no-backup` is specified.
