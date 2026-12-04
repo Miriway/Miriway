@@ -66,7 +66,7 @@ list_profiles()
 {
     cat <<EOF
 minimal  Minimal Miriway keybindings and no desktop components
-desktop  Generic desktop-like setup using swaybg, swaync, yambar and swaylock
+desktop  Generic desktop-like setup using swaybg, swaync, waybar and swaylock
 mate     MATE-friendly setup
 xfce     XFCE-friendly setup
 lxqt     LXQt-friendly setup
@@ -363,7 +363,7 @@ apply_profile_defaults()
         alan_g)
             terminal="${terminal:-kgx}"
             launcher="${launcher:-synapse}"
-            panel="${panel:-yambar}"
+            panel="${panel:-waybar}"
             notifications="${notifications:-swaync}"
             wallpaper="${wallpaper:-swaybg}"
             lockscreen="${lockscreen:-swaylock}"
@@ -379,7 +379,7 @@ apply_profile_defaults()
         desktop)
             terminal="${terminal:-$(default_terminal_for_profile "$profile")}"
             launcher="${launcher:-synapse}"
-            panel="${panel:-yambar}"
+            panel="${panel:-waybar}"
             notifications="${notifications:-swaync}"
             wallpaper="${wallpaper:-swaybg}"
             lockscreen="${lockscreen:-swaylock}"
@@ -494,7 +494,7 @@ install_missing_packages()
         packages+=(lubuntu-artwork breeze-icon-theme)
     fi
 
-    if [ "$panel" = yambar ]; then
+    if [ "$panel" = yambar ] || [ "$panel" = waybar ]; then
         package="$(fontawesome_package "$package_manager")"
         [ -n "$package" ] && packages+=("$package")
     fi
@@ -600,7 +600,9 @@ EOF
         echo "shell-component=$(shell_command_line "$prefix" "$notifications")"
     fi
 
-    if [ "$panel" != none ]; then
+    if [ "$panel" = waybar ]; then
+        echo "shell-component=$(shell_command_line "$prefix" "waybar --config $(quote_command_argument "$config_dir/waybar/config") --style $(quote_command_argument "$config_dir/waybar/style.css")")"
+    elif [ "$panel" != none ]; then
         echo "shell-component=$(shell_command_line "$prefix" "$panel")"
     fi
 
@@ -649,7 +651,6 @@ EOF
         echo "command_ctrl_alt=s:miriway-swap"
         echo "command_ctrl_alt=k:$(shell_command_line "$app_prefix_value" "lock-and-suspend.sh")"
         echo "command_ctrl_alt=Up:@toggle-always-on-top"
-        echo "command_shell_ctrl_alt=y:systemd-run --user --scope --slice=background.slice yambar"
     fi
 
     cat <<EOF
@@ -662,6 +663,137 @@ command_meta=End:@workspace-end
 command_meta=Page_Up:@workspace-up
 command_meta=Page_Down:@workspace-down
 command_ctrl_alt=BackSpace:@exit
+EOF
+}
+
+generate_waybar_config()
+{
+    local cpu_icons="" cpu_line cpu_name
+    while read -r cpu_name cpu_line; do
+        case "$cpu_name" in
+            cpu[0-9]*) cpu_icons+="{icon${cpu_name#cpu}}" ;;
+        esac
+    done < /proc/stat
+    cat <<EOF
+{
+    "layer": "top",
+    "position": "top",
+    "height": 21,
+    "modules-left": ["cpu", "memory"],
+    "modules-center": ["clock"],
+    "modules-right": ["network", "temperature", "battery", "tray"],
+    "tray": { "spacing": 10 },
+    "clock": {
+        "format": "{:%y-%m-%d %H:%M}",
+        "tooltip-format": "{:%y-%m-%d | %H:%M}",
+        "format-alt": "{:%H:%M}"
+    },
+    "cpu": {
+        "interval": 1,
+        "format": "${cpu_icons} {usage}%",
+        "format-icons": [
+            "<span foreground='#00ff00'>▁</span>",
+            "<span foreground='#00ff00'>▂</span>",
+            "<span foreground='#00ff00'>▃</span>",
+            "▄", "▅",
+            "<span foreground='#ffa600'>▆</span>",
+            "<span foreground='#ffa600'>▇</span>",
+            "<span foreground='#ff0000'>█</span>"
+        ],
+        "tooltip": false
+    },
+    "memory": { "format": "Mem: {}%" },
+    "temperature": {
+        "critical-threshold": 80,
+        "format": "{icon} {temperatureC}°C",
+        "format-icons": ["", "", ""]
+    },
+    "battery": {
+        "states": { "warning": 30, "critical": 15 },
+        "format-alt": "{capacity}% {icon}",
+        "format-charging": " {capacity}% ({time})",
+        "format-plugged": " {capacity}%",
+        "format": "{icon} {capacity}% ({time})",
+        "format-icons": ["", "", "", "", ""]
+    },
+    "network": {
+        "format-wifi": " {essid} ({signalStrength}%)",
+        "format-ethernet": " {ifname}: {ipaddr}/{cidr}",
+        "format-linked": " {ifname} (No IP)",
+        "format-disconnected": " Disconnected",
+        "format-alt": "{ifname}: {ipaddr}/{cidr}"
+    }
+}
+EOF
+}
+
+generate_waybar_style()
+{
+    cat <<'EOF'
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "Ubuntu", "Font Awesome 6 Free", "FontAwesome", sans-serif;
+    font-size: 14px;
+    min-height: 0;
+}
+
+window#waybar {
+    background-color: #282828;
+    color: #ffffff;
+}
+
+window#waybar.hidden {
+    opacity: 0.2;
+}
+
+#custom-start,
+#clock,
+#battery,
+#cpu,
+#memory,
+#temperature,
+#network,
+#tray {
+    background-color: #3f3f3f;
+    padding: 0 5px;
+    margin: 2px 1px;
+    color: #ffffff;
+}
+
+/* Battery color semantics: green charging, orange warning, red critical */
+#battery.charging,
+#battery.plugged {
+    color: #00ff00;
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+    color: #ffa600;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+    color: #ff0000;
+}
+
+#temperature.critical {
+    color: #ff0000;
+}
+
+#network.disconnected {
+    color: #ffa600;
+}
+
+label:focus {
+    background-color: #000000;
+}
+
+#tray > .passive {
+    -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+}
 EOF
 }
 
@@ -1062,6 +1194,9 @@ main()
 
     if [ "$panel" = yambar ]; then
         write_file "$config_dir/yambar/config.yml" generate_yambar_config
+    elif [ "$panel" = waybar ]; then
+        write_file "$config_dir/waybar/config" generate_waybar_config
+        write_file "$config_dir/waybar/style.css" generate_waybar_style
     fi
 
     if [ "$dry_run" -eq 0 ]; then
