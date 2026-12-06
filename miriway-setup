@@ -1057,6 +1057,9 @@ main()
         echo "Miriway setup complete."
         echo "Configuration written under: $config_dir"
         echo "==> Restart your session to use the new configuration. <=="
+        if [ "$interactive" -ne 0 ]; then
+            read -n 1 -s -r -p "Press any key to continue..."
+        fi
     fi
 }
 
