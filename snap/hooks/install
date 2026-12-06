@@ -23,7 +23,7 @@ shell-component=yambar --config="${yambar_config}"
 shell-component=swaync
 shell-component=/snap/${SNAP_INSTANCE_NAME}/current/usr/libexec/polkit-mate-authentication-agent-1
 shell-component=miriway-unsnap /snap/${SNAP_INSTANCE_NAME}/current/usr/bin/synapse --startup
-shell-component=miriway-terminal -e miriway-unsnap miriway.setup --if-first-run
+shell-component=miriway-first-run
 EOT
 # Ensure we have a miriway-shell config file with the fixed options
 ###################################################################
