@@ -233,6 +233,9 @@ package_for_command()
             esac
             ;;
         xfdesktop) echo xfdesktop4 ;;
+        /usr/lib/$(uname -m)-linux-gnu/xfce4/notifyd/xfce4-notifyd)
+            echo xfce4-notifyd
+            ;;
         *)
             echo "$command_name"
             ;;
@@ -418,7 +421,7 @@ apply_profile_defaults()
             terminal="${terminal:-$(default_terminal_for_profile "$profile")}"
             launcher="${launcher:-xfce4-appfinder}"
             panel="${panel:-xfce4-panel}"
-            notifications="${notifications:-xfce4-notifyd}"
+            notifications="${notifications:-/usr/lib/$(uname -m)-linux-gnu/xfce4/notifyd/xfce4-notifyd}"
             wallpaper="${wallpaper:-xfdesktop}"
             lockscreen="${lockscreen:-swaylock}"
             ;;
@@ -476,10 +479,6 @@ install_missing_packages()
     local command_name package
 
     [ "${#missing_commands[@]}" -eq 0 ] && return 0
-    if [ "$dry_run" -eq 1 ]; then
-        echo "Dry run: skipping installation of missing commands: ${missing_commands[*]}"
-        return 0
-    fi
     [ -z "$package_manager" ] && error "cannot find a supported package manager"
 
     for command_name in "${missing_commands[@]}"
@@ -500,6 +499,11 @@ install_missing_packages()
     mapfile -t packages < <(printf '%s\n' "${packages[@]}" | sort -u)
 
     [ "${#packages[@]}" -eq 0 ] && return 0
+
+    if [ "$dry_run" -eq 1 ]; then
+        echo "Dry run: skipping installation of missing packages: ${packages[*]}"
+        return 0
+    fi
 
     echo "Installing packages: ${packages[*]}"
 
