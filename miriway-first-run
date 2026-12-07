@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+if [ -e "$config_dir/miriway-shell.config" ]; then
+    echo "Existing configuration found: $config_dir/miriway-shell.config"
+    echo "First-run setup skipped."
+    exit 0
+fi
+
+exec miriway-unsnap $(which miriway-terminal) -e $(which miriway-setup)
