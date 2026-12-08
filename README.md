@@ -1,43 +1,37 @@
 # Miriway
 
 ## Introducing Miriway
-Miriway is a generic compositor using Mir that can be customised to serve the 
-needs of a range of desktop environments. 
+Miriway is a generic Wayland compositor implementing a traditional floating
+window management policy. It handles native Wayland extensions, supports legacy
+X11 applications via Xwayland, and leverages the robust Mir display server 
+library to bring dynamic workspaces, hybrid graphics, and remote desktop support
+to your environment.
 
 Miriway has been tested with shell components from several desktop environments 
 and comes with some scripts to help set up a variety of example configurations.
 (See the `example-configs` directory.) 
 
-### Keyboard shortcuts using `Meta` and `Ctrl-Alt` can be added or amended
+Miriway is highly configurable via the configuration files
+(`miriway-shell.config` and `miriway-shell.settings` in `~/.config` and,
+optionally, install the components of the corresponding desktop environments.
 
-These shortcuts are the defaults provided:
+To get you up and running quickly, run `miriway.setup` at any time or simply edit 
+the configuration files `~/.config`.
 
-Modifiers|Key|Function|Action
---|-|--|--
-Ctrl-Alt|t|miriway-terminal|Terminal emulator
-meta|a|synapse|App launcher        
-meta|Left|@dock-left|Dock app left ("Shift" to move output left)
-meta|Right|@dock-right|Dock app right ("Shift" to move output right)
-meta|Space|@toggle-maximized|Toggle app maximized
-meta|Home|@workspace-begin|First workspace ("Shift" to bring app)
-meta|End|@workspace-end|Last workspace ("Shift" to bring app)
-meta|Page_Up|@workspace-up|Previous workspace ("Shift" to bring app)
-meta|Page_Down|@workspace-down|Next workspace ("Shift" to bring app)
-ctrl-alt|BackSpace|@exit|Exit ("Shift" to force if apps are open)
+Note that these configurations are provided on a "best effort" basis as they 
+rely on the corresponding components on the host OS and we cannot test 
+everything everywhere. They are known to work on the latest Ubuntu LTS.
 
-These (and other) defaults are specified in `/usr/local/etc/xdg/xdg-miriway/miriway-shell.config`
-and are copied for an individual user into `~/.config/miriway-shell.settings`. For more
-details see [Configuring Miriway](CONFIGURING_MIRIWAY.md).
-
-The "@" commands are internal to miriway-shell, others are commands that could be executed from a terminal.
+Detailed setup instructions, example scripts, and configuration guides are available in our
+documentation:  https://github.com/Miriway/Miriway/
 
 ## Miriway internals
 
 At the core of Miriway is `miriway-shell`, a Mir based Wayland compositor that provides:
-* A "floating windows" window managament policy;
+* A "floating windows" window management policy;
 * Support for Wayland (and via `Xwayland`) X11 applications;
 * Dynamic workspaces;
-* Additional Wayland support for "shell components" such as panels and docs; and,
+* Additional Wayland support for "shell components" such as panels and docks; and,
 * Configurable shortcuts for launching standard apps such as launcher and terminal emulator.
 
 In addition to `miriway-shell`, Miriway has:
