@@ -139,6 +139,8 @@ parts:
       - waybar
       # And try to get _all_ the mesa drivers
       - libgl1-mesa-dri
+      - mesa-libgallium
+      - libllvm21
       - libdrm2
       - libdrm-common
       - libdrm-nouveau2
@@ -180,10 +182,6 @@ parts:
       - -usr/include
       - -usr/lib/*/pkgconfig
       - -usr/lib/*/libmir*.so
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
 
   wpg:
     plugin: meson
@@ -216,10 +214,6 @@ parts:
       - -usr/share/lintian
       - -usr/share/man
       - -usr/share/pkgconfig
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
 
   example-configs:
     plugin: dump
@@ -248,37 +242,16 @@ parts:
     plugin: dump
     source: systemd
 
-  mesa-no-patchelf:
-    plugin: nil
-    stage-packages:
-      - mesa-libgallium
-      - libllvm21
-    build-attributes:
-      - no-patchelf # Otherwise snapcraft may strip the build ID and cause the driver to crash
-    stage:
-      - usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      - usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so.*
-
   xdg-desktop-portal-wlr:
     plugin: nil
     build-attributes:
       - enable-patchelf
     stage-packages:
       - xdg-desktop-portal-wlr
-    stage:
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
 
   wayvnc:
     plugin: nil
     stage-packages:
       - wayvnc
-    stage:
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
     build-attributes:
       - enable-patchelf
