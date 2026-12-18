@@ -59,7 +59,6 @@ apps:
       MIR_SERVER_PLATFORM_PATH: ${SNAP}/usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/mir/server-platform
       __EGL_VENDOR_LIBRARY_DIRS: ${SNAP}/etc/glvnd/egl_vendor.d:${SNAP}/usr/share/glvnd/egl_vendor.d
       GBM_BACKENDS_PATH: ${SNAP}/usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/gbm
-      LD_LIBRARY_PATH: ${SNAP}/usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}
       LIBINPUT_QUIRKS_DIR: ${SNAP}/usr/share/libinput
       PATH: ${SNAP}/bin/:${SNAP}/usr/bin/:${SNAP}/usr/local/bin/:${PATH}
       # Warning: This variable is used by xdg-desktop-portal to force it to look in
@@ -131,14 +130,37 @@ parts:
       - mir-platform-graphics-virtual
       - libfreetype6
       - xdg-desktop-portal
-      # included in this part because they are used in the snap
-      - mate-polkit
-      - sway-notification-center
-      - synapse
-      - xwayland
-      - waybar
-      # And try to get _all_ the mesa drivers
+    prime:
+      - -lib/udev
+      - -usr/doc
+      - -usr/doc-base
+      - -usr/share/applications
+      - -usr/share/apport
+      - -usr/share/bug
+      - -usr/share/doc
+      - -usr/share/doc-base
+      - -usr/share/icons
+      - -usr/share/libwacom
+      - -usr/share/lintian
+      - -usr/share/man
+      - -usr/share/pkgconfig
+      - -etc/xdg/xdg-miriway/miriway-shell.config-snap
+      # We use another miriway-session (from snap-utils), avoid confusion
+      - -usr/bin/miriway-session
+      # Do not prime the `-dev` part of libmiral-dev, we don't need it (just the libmiral<n> dependency)
+      - -usr/include
+      - -usr/lib/*/pkgconfig
+      - -usr/lib/*/libmir*.so
+
+  mesa:
+    plugin: nil
+    build-attributes:
+      - enable-patchelf
+    stage-packages:
+      # All the mesa drivers we can get
       - libgl1-mesa-dri
+      - mesa-libgallium
+      - libllvm21
       - libdrm2
       - libdrm-common
       - libdrm-nouveau2
@@ -173,17 +195,32 @@ parts:
       - -usr/share/lintian
       - -usr/share/man
       - -usr/share/pkgconfig
-      - -etc/xdg/xdg-miriway/miriway-shell.config-snap
-      # We use another miriway-session (from snap-utils), avoid confusion
-      - -usr/bin/miriway-session
-      # Do not prime the `-dev` part of libmiral-dev, we don't need it (just the libmiral<n> dependency)
-      - -usr/include
-      - -usr/lib/*/pkgconfig
-      - -usr/lib/*/libmir*.so
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
+
+  desktop-components:
+    plugin: nil
+    build-attributes:
+      - enable-patchelf
+    stage-packages:
+      # used by the snap
+      - mate-polkit
+      - sway-notification-center
+      - synapse
+      - xwayland
+      - waybar
+    prime:
+      - -lib/udev
+      - -usr/doc
+      - -usr/doc-base
+      - -usr/share/applications
+      - -usr/share/apport
+      - -usr/share/bug
+      - -usr/share/doc
+      - -usr/share/doc-base
+      - -usr/share/icons
+      - -usr/share/libwacom
+      - -usr/share/lintian
+      - -usr/share/man
+      - -usr/share/pkgconfig
 
   wpg:
     plugin: meson
@@ -216,10 +253,6 @@ parts:
       - -usr/share/lintian
       - -usr/share/man
       - -usr/share/pkgconfig
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
 
   example-configs:
     plugin: dump
@@ -248,37 +281,16 @@ parts:
     plugin: dump
     source: systemd
 
-  mesa-no-patchelf:
-    plugin: nil
-    stage-packages:
-      - mesa-libgallium
-      - libllvm21
-    build-attributes:
-      - no-patchelf # Otherwise snapcraft may strip the build ID and cause the driver to crash
-    stage:
-      - usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      - usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so.*
-
   xdg-desktop-portal-wlr:
     plugin: nil
     build-attributes:
       - enable-patchelf
     stage-packages:
       - xdg-desktop-portal-wlr
-    stage:
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
 
   wayvnc:
     plugin: nil
     stage-packages:
       - wayvnc
-    stage:
-      # The libgallium* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libgallium*
-      # The libLLVM.so* library needs no-patchelf, so it comes from the mesa-unpatched part
-      - -usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}/libLLVM.so*
     build-attributes:
       - enable-patchelf
