@@ -5,11 +5,14 @@ program="$(basename "$0")"
 
 profile=""
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+config_dir_set=0
 dry_run=0
 force=0
 backup=1
 install_mode=ask
 interactive=1
+session_managed=0
+allow_session_panel_protocols=0
 
 terminal=""
 launcher=""
@@ -38,12 +41,14 @@ Options:
   --profile NAME          Profile to generate: minimal, desktop, mate, xfce, lxqt, budgie, sway, alan_g
   --list-profiles         List available profiles
   --config-dir DIR        Configuration directory to write to [default: \$XDG_CONFIG_HOME or ~/.config]
+  --session-managed       LXQt session configuration [default dir: \$XDG_CONFIG_HOME/lxqt/wayland]
+  --allow-session-panel-protocols  Allow all clients access to panel protocols (with --session-managed)
   --background PATH       Background image to use
   --terminal COMMAND      Terminal command
   --launcher COMMAND      Launcher command
   --panel COMMAND         Panel/bar command: none, yambar, waybar
   --notifications COMMAND Notification daemon command: none, swaync, mako
-  --lockscreen COMMAND    Lockscreen command: none, swaylock
+  --lockscreen COMMAND    Compositor-launched lockscreen command: none, swaylock
   --install               Install missing packages without prompting
   --no-install            Do not install missing packages
   --backup                Back up existing files before replacing them [default]
@@ -187,6 +192,8 @@ detect_package_manager()
         echo apt
     elif has dnf; then
         echo dnf
+    elif has pacman; then
+        echo pacman
     elif has apk; then
         echo apk
     else
@@ -204,6 +211,10 @@ package_for_command()
             echo mate-notification-daemon
             ;;
         budgie-panel|budgie-run-dialog) echo budgie-core ;;
+        breeze-icon-theme)
+            if [ "$package_manager" = pacman ]; then echo breeze-icons; else echo breeze-icon-theme; fi
+            ;;
+        lxqt-leave) echo lxqt-session ;;
         gnome-keyring-daemon)
             case "$package_manager" in
                 apk) echo gnome-keyring ;;
@@ -249,6 +260,7 @@ fontawesome_package()
     case "$package_manager" in
         apt) echo fonts-font-awesome ;;
         dnf) echo fontawesome-fonts ;;
+        pacman) echo ttf-font-awesome ;;
         apk) echo font-awesome ;;
     esac
 }
@@ -388,10 +400,17 @@ apply_profile_defaults()
         lxqt)
             terminal="${terminal:-$(default_terminal_for_profile "$profile")}"
             launcher="${launcher:-lxqt-runner}"
-            panel="${panel:-lxqt-panel}"
-            notifications="${notifications:-lxqt-notificationd}"
-            wallpaper="${wallpaper:-swaybg}"
-            lockscreen="${lockscreen:-swaylock}"
+            if [ "$session_managed" -eq 1 ]; then
+                panel=none
+                notifications=none
+                wallpaper=none
+                lockscreen="${lockscreen:-none}"
+            else
+                panel="${panel:-lxqt-panel}"
+                notifications="${notifications:-lxqt-notificationd}"
+                wallpaper="${wallpaper:-swaybg}"
+                lockscreen="${lockscreen:-swaylock}"
+            fi
             ;;
         mate)
             terminal="${terminal:-$(default_terminal_for_profile "$profile")}"
@@ -460,6 +479,10 @@ collect_required_commands()
         command_word "$wallpaper"
         command_word "$lockscreen"
 
+        if [ "$session_managed" -eq 1 ]; then
+            echo lxqt-leave
+        fi
+
         if [ "$profile" != minimal ]; then
             echo grim
         fi
@@ -479,17 +502,20 @@ install_missing_packages()
     local command_name package
 
     [ "${#missing_commands[@]}" -eq 0 ] && return 0
-    [ -z "$package_manager" ] && error "cannot find a supported package manager"
+    if [ "${SNAP_NAME:-}" = miriway ]; then
+        echo "Package installation is unavailable from the Miriway snap; install missing packages on the host." >&2
+        return 0
+    fi
+    if [ -z "$package_manager" ]; then
+        echo "Cannot find a supported package manager; install missing packages manually." >&2
+        return 0
+    fi
 
     for command_name in "${missing_commands[@]}"
     do
         package="$(package_for_command "$package_manager" "$command_name")"
         [ -n "$package" ] && packages+=("$package")
     done
-
-    if [ "$profile" = lxqt ]; then
-        packages+=(lubuntu-artwork breeze-icon-theme)
-    fi
 
     if [ "$panel" = yambar ] || [ "$panel" = waybar ]; then
         package="$(fontawesome_package "$package_manager")"
@@ -510,6 +536,7 @@ install_missing_packages()
     case "$package_manager" in
         apt) sudo apt install -y "${packages[@]}" ;;
         dnf) sudo dnf install -y "${packages[@]}" ;;
+        pacman) sudo pacman -S --needed --noconfirm "${packages[@]}" ;;
         apk) sudo apk add "${packages[@]}" ;;
     esac
 }
@@ -574,9 +601,16 @@ x11-window-title=Miriway
 idle-timeout=600
 EOF
 
-    if [ "$profile" = alan_g ]; then
+    if [ "$session_managed" -eq 1 ] && [ "$allow_session_panel_protocols" -eq 1 ]; then
+        cat <<EOF
+# Session-managed panels need these protocols; this grants access to all clients.
+add-wayland-extensions=zwlr_layer_shell_v1:zwlr_foreign_toplevel_manager_v1
+EOF
+    fi
+
+    if [ "$session_managed" -eq 0 ] && [ "$profile" = alan_g ]; then
         echo "app-env-amend=XDG_SESSION_TYPE=wayland:GTK_USE_PORTAL=0:XDG_CURRENT_DESKTOP=Miriway:GTK_A11Y=none:-GTK_IM_MODULE:SSH_AUTH_SOCK=/run/user/$(id -u)/keyring/ssh"
-    else
+    elif [ "$session_managed" -eq 0 ]; then
         echo "app-env-amend=XDG_SESSION_TYPE=wayland:GTK_USE_PORTAL=0:XDG_CURRENT_DESKTOP=Miriway:GTK_A11Y=none:-GTK_IM_MODULE"
     fi
 
@@ -584,10 +618,15 @@ EOF
 display-config=static=$miriway_display
 EOF
 
-    if [ "$lockscreen" != none ] && [ -n "$background" ]; then
+    if [ "$lockscreen" != none ] && [ -n "$background" ] &&
+       { [ "$session_managed" -eq 0 ] || [ "$lockscreen" = swaylock ]; }; then
         echo "lockscreen-app=$(shell_command_line "$(app_prefix)" "$lockscreen -i $quoted_background")"
     elif [ "$lockscreen" != none ]; then
         echo "lockscreen-app=$(shell_command_line "$(app_prefix)" "$lockscreen")"
+    fi
+
+    if [ "$session_managed" -eq 1 ]; then
+        return
     fi
 
     if [ "$wallpaper" = swaybg ] && [ -n "$background" ]; then
@@ -642,7 +681,9 @@ EOF
         echo 'command_meta=Print:miriway-unsnap sh -c "grim ~/Pictures/screenshot-$(date --iso-8601=seconds).png"'
     fi
 
-    if [ "$lockscreen" != none ]; then
+    if [ "$session_managed" -eq 1 ]; then
+        echo "command_ctrl_alt=l:$(shell_command_line "$app_prefix_value" "lxqt-leave --lockscreen")"
+    elif [ "$lockscreen" != none ]; then
         echo "command_shell_ctrl_alt=l:$(shell_command_line "$app_prefix_value" "loginctl lock-session")"
     fi
 
@@ -1017,7 +1058,16 @@ parse_args()
             --config-dir)
                 [ "$#" -gt 1 ] || error "--config-dir requires a value"
                 config_dir="$2"
+                config_dir_set=1
                 shift 2
+                ;;
+            --session-managed)
+                session_managed=1
+                shift
+                ;;
+            --allow-session-panel-protocols)
+                allow_session_panel_protocols=1
+                shift
                 ;;
             --background)
                 [ "$#" -gt 1 ] || error "--background requires a value"
@@ -1120,6 +1170,18 @@ main()
     fi
 
     valid_profile "$profile" || error "unknown profile: $profile"
+    if [ "$session_managed" -eq 1 ] && [ "$profile" != lxqt ]; then
+        error "--session-managed requires --profile lxqt"
+    fi
+    if [ "$allow_session_panel_protocols" -eq 1 ] && [ "$session_managed" -eq 0 ]; then
+        error "--allow-session-panel-protocols requires --session-managed"
+    fi
+    if [ "$session_managed" -eq 1 ] && { [ -n "$panel" ] || [ -n "$notifications" ]; }; then
+        error "--session-managed cannot be combined with --panel or --notifications"
+    fi
+    if [ "$session_managed" -eq 1 ] && [ "$config_dir_set" -eq 0 ]; then
+        config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/wayland"
+    fi
 
     apply_profile_defaults
 
@@ -1145,6 +1207,21 @@ main()
     profile_summary
     echo
 
+    if [ "$session_managed" -eq 1 ]; then
+        if [ "$allow_session_panel_protocols" -eq 1 ]; then
+            echo "Warning: all Wayland clients can use panel protocols to create overlays and inspect or control windows."
+        else
+            echo "Session-managed panels may need --allow-session-panel-protocols; see the security warning in the documentation."
+        fi
+        echo "Configure and test a compatible LXQt screen locker; --lockscreen configures only Miriway's own locker."
+        echo
+    fi
+
+    if [ "$profile" = lxqt ] && has startlxqtwayland && [ "$session_managed" -eq 0 ]; then
+        echo "LXQt Wayland is installed. If your distribution supports Miriway in LXQt Session Settings, consider --session-managed instead."
+        echo
+    fi
+
     while read -r command_name
     do
         if ! has "$command_name"; then
@@ -1152,7 +1229,7 @@ main()
         fi
     done < <(collect_required_commands)
 
-    if [ "$profile" = lxqt ] && [ ! -e /usr/share/icons/breeze/index.theme ]; then
+    if [ "$profile" = lxqt ] && [ "$session_managed" -eq 0 ] && [ ! -e /usr/share/icons/breeze/index.theme ]; then
         missing_commands+=(breeze-icon-theme)
     fi
 
@@ -1180,7 +1257,7 @@ main()
     write_file "$config_dir/miriway-shell.config" generate_config
     write_file "$config_dir/miriway-shell.settings" generate_settings
 
-    if [ "$profile" = lxqt ]; then
+    if [ "$profile" = lxqt ] && [ "$session_managed" -eq 0 ]; then
         write_file "$config_dir/lxqt/lxqt.conf" generate_lxqt_config
     fi
 

@@ -43,6 +43,43 @@ Useful options include:
 Existing configuration files are backed up before replacement unless
 `--no-backup` is specified.
 
+### LXQt Wayland sessions
+
+The `lxqt` profile normally starts LXQt components in a standalone Miriway
+session. For an LXQt Wayland session, where `lxqt-session` starts those
+components, generate a separate configuration instead:
+
+    miriway-setup --profile lxqt --session-managed --no-install
+
+This writes `miriway-shell.config` and `miriway-shell.settings` under
+`${XDG_CONFIG_HOME:-$HOME/.config}/lxqt/wayland`. Use `--config-dir` to choose
+another directory and `--dry-run` to preview the files. The session must start
+Miriway with `MIRIWAY_CONFIG_DIR=lxqt/wayland` for both files to be used; adjust
+that value to match a different directory relative to the XDG config home.
+Selecting Miriway in LXQt Session Settings requires a distribution or LXQt
+version that supports Miriway. Check its launcher uses the same config path.
+
+The session-managed configuration does not start a panel, wallpaper,
+notification daemon, or polkit agent, and does not change the LXQt icon theme.
+Session-managed panels may need layer-shell and foreign-toplevel protocols.
+The optional `--allow-session-panel-protocols` enables them for **all** clients.
+This permits any Wayland client to create panel-like surfaces and inspect or
+control windows; only enable it in a session where clients are trusted.
+
+`Ctrl-Alt-L` requests locking through `lxqt-leave --lockscreen`. Configure and
+test a Wayland-compatible locker in LXQt: this profile does not install or
+configure one, and neither the shortcut nor idle locking is secure without a
+working locker. Miriway normally restricts the session-lock protocol to
+lockers it starts. One option is `--lockscreen swaylock` and configuring LXQt's
+lock command to `loginctl lock-session`, so Miriway starts the locker. The
+`--lockscreen` option controls Miriway's locker, not LXQt's shortcut or locker.
+Verify both locking and idle handling in the actual session. Alternatively, enabling
+`ext_session_lock_manager_v1` for all clients permits an LXQt-launched locker,
+but also permits any client to lock the session.
+
+Package installation supports apt, dnf, pacman, and apk. When running setup
+from the Miriway snap, install missing packages on the host instead.
+
 In addition to these Miriway specific configuration options, all the standard
 Mir Server configuration options are supported. These include such things as
 display layout.
