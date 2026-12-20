@@ -647,12 +647,17 @@ EOF
     fi
 
     if [ "$profile" = alan_g ]; then
+        echo "keymap=gb"
         local miriway_display="${config_dir}/miriway-shell.display"
+        echo "command_ctrl_alt=c:$(shell_command_line "$app_prefix_value" "env XDG_CURRENT_DESKTOP=gnome gnome-control-center")"
         echo "command_ctrl_alt=d:cp ${miriway_display}~docked ${miriway_display}"
         echo "command_ctrl_alt=u:cp ${miriway_display}~undocked ${miriway_display}"
+        echo "command_ctrl_alt=k:$(shell_command_line "$app_prefix_value" "sh -c \"loginctl lock-session\\&\\& systemctl suspend\"")"
+        echo "command_ctrl_alt=l:$(shell_command_line "$app_prefix_value" "loginctl lock-session")"
         echo "command_ctrl_alt=s:miriway-swap"
-        echo "command_ctrl_alt=k:$(shell_command_line "$app_prefix_value" "lock-and-suspend.sh")"
+        echo "command_ctrl_alt=z:$(shell_command_line "$app_prefix_value" "systemctl suspend")"
         echo "command_ctrl_alt=Up:@toggle-always-on-top"
+        echo "command_ctrl_alt=BackSpace:@exit"
     fi
 
     cat <<EOF
@@ -678,7 +683,7 @@ generate_waybar_config()
     done < /proc/stat
     cat <<EOF
 {
-    "layer": "top",
+    "layer": "below",
     "position": "top",
     "height": 21,
     "modules-left": ["cpu", "memory"],
