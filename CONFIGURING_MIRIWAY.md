@@ -28,7 +28,7 @@ It offers several starting profiles:
 
 For non-interactive setup, pass a profile explicitly:
 
-d    miriway-setup --profile (one of the profiles listed above)
+    miriway-setup --profile (one of the profiles listed above)
 
 Useful options include:
 

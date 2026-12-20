@@ -1,6 +1,7 @@
 name: miriway
 adopt-info: miriway
-summary: "Miriway: a Wayland compositor for your desktop environment"
+title: "Miriway"
+summary: "A Wayland compositor for your desktop environment"
 description: |
   Miriway is a generic Wayland compositor implementing a traditional floating window management
   policy. It handles native Wayland extensions, supports legacy X11 applications via Xwayland, and
@@ -9,16 +10,19 @@ description: |
 
   ***Getting Started***
 
-  Miriway is highly configurable. When you run this snap, it looks for configuration components in
-  `~/.config`.
+  Miriway is highly configurable via the configuration files (`miriway-shell.config` and 
+  `miriway-shell.settings` in `~/.config` and, optionally, install the components of the corresponding
+  desktop environments.
   
-  To get you up and running the first time, will run `miriway.setup`, an interactive script, to help
-  setup lightweight desktop environments. You can re-run this script at any time or simply edit the
+  To get you up and running instantly, Miriway has a "first run" script to configure one of several 
+  default profiles. You can also rerun the setup using `miriway.setup` at any time or simply edit the
   configuration files `~/.config`.
   
   You can easily test these configurations and/or use them as a blueprint for your own custom setup.
-  Note that these are provided on a "best effort" basis as they rely on the corresponding components
-  on the host OS and we cannot test everything everywhere.
+
+  Note that these configurations are provided on a "best effort" basis as they rely on the corresponding
+  components on the host OS and we cannot test everything everywhere. They are known to work on the 
+  latest Ubuntu LTS.
   
   Detailed setup instructions, example scripts, and configuration guides are available in our
   documentation:  https://github.com/Miriway/Miriway/
@@ -35,6 +39,8 @@ website: https://github.com/Miriway
 contact: [https://github.com/Miriway/Miriway/discussions, https://matrix.to/#/#miriway:matrix.org]
 issues: https://github.com/Miriway/Miriway/issues
 source-code: https://github.com/Miriway/Miriway
+license: GPL-3.0
+compression: lzo
 
 confinement: classic
 base: core26
