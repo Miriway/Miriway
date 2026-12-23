@@ -658,6 +658,8 @@ EOF
         echo "command_ctrl_alt=z:$(shell_command_line "$app_prefix_value" "systemctl suspend")"
         echo "command_ctrl_alt=Up:@toggle-always-on-top"
         echo "command_ctrl_alt=BackSpace:@exit"
+        echo "command_plain=XF86MonBrightnessUp:brightnessctl set +10%"
+        echo "command_plain=XF86MonBrightnessDown:brightnessctl set 10%-"
     fi
 
     cat <<EOF
