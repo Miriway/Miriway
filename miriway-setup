@@ -353,7 +353,11 @@ default_terminal_for_profile()
             echo xfce4-terminal
             ;;
         *)
-            if has kgx; then echo kgx; elif has gnome-terminal; then echo gnome-terminal; else echo kgx; fi
+            if has ptyxis; then echo ptyxis
+            if has kgx; then echo kgx
+            elif has gnome-terminal; then echo gnome-terminal
+            else echo kgx
+            fi
             ;;
     esac
 }
@@ -362,7 +366,7 @@ apply_profile_defaults()
 {
     case "$profile" in
         alan_g)
-            terminal="${terminal:-kgx}"
+            terminal="${terminal:-ptyxis}"
             launcher="${launcher:-synapse}"
             panel="${panel:-waybar}"
             notifications="${notifications:-swaync}"
