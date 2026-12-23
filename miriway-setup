@@ -354,7 +354,7 @@ default_terminal_for_profile()
             ;;
         *)
             if has ptyxis; then echo ptyxis
-            if has kgx; then echo kgx
+            elif has kgx; then echo kgx
             elif has gnome-terminal; then echo gnome-terminal
             else echo kgx
             fi
