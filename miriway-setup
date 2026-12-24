@@ -658,6 +658,7 @@ EOF
         echo "command_ctrl_alt=u:cp ${miriway_display}~undocked ${miriway_display}"
         echo "command_ctrl_alt=k:$(shell_command_line "$app_prefix_value" "sh -c \"loginctl lock-session\\&\\& systemctl suspend\"")"
         echo "command_ctrl_alt=l:$(shell_command_line "$app_prefix_value" "loginctl lock-session")"
+        echo "command_ctrl_alt=m:$(shell_command_line "$app_prefix_value" "$terminal -e vi ${config_dir}/miriway-shell.config ${config_dir}/miriway-shell.settings")"
         echo "command_ctrl_alt=s:miriway-swap"
         echo "command_ctrl_alt=z:$(shell_command_line "$app_prefix_value" "systemctl suspend")"
         echo "command_ctrl_alt=Up:@toggle-always-on-top"
