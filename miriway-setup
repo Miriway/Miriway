@@ -353,7 +353,11 @@ default_terminal_for_profile()
             echo xfce4-terminal
             ;;
         *)
-            if has kgx; then echo kgx; elif has gnome-terminal; then echo gnome-terminal; else echo kgx; fi
+            if has ptyxis; then echo ptyxis
+            elif has kgx; then echo kgx
+            elif has gnome-terminal; then echo gnome-terminal
+            else echo kgx
+            fi
             ;;
     esac
 }
@@ -362,7 +366,7 @@ apply_profile_defaults()
 {
     case "$profile" in
         alan_g)
-            terminal="${terminal:-kgx}"
+            terminal="${terminal:-ptyxis}"
             launcher="${launcher:-synapse}"
             panel="${panel:-waybar}"
             notifications="${notifications:-swaync}"
@@ -654,10 +658,13 @@ EOF
         echo "command_ctrl_alt=u:cp ${miriway_display}~undocked ${miriway_display}"
         echo "command_ctrl_alt=k:$(shell_command_line "$app_prefix_value" "sh -c \"loginctl lock-session\\&\\& systemctl suspend\"")"
         echo "command_ctrl_alt=l:$(shell_command_line "$app_prefix_value" "loginctl lock-session")"
+        echo "command_ctrl_alt=m:$(shell_command_line "$app_prefix_value" "$terminal -e vi ${config_dir}/miriway-shell.config ${config_dir}/miriway-shell.settings")"
         echo "command_ctrl_alt=s:miriway-swap"
         echo "command_ctrl_alt=z:$(shell_command_line "$app_prefix_value" "systemctl suspend")"
         echo "command_ctrl_alt=Up:@toggle-always-on-top"
         echo "command_ctrl_alt=BackSpace:@exit"
+        echo "command_plain=XF86MonBrightnessUp:brightnessctl set +10%"
+        echo "command_plain=XF86MonBrightnessDown:brightnessctl set 10%-"
     fi
 
     cat <<EOF
