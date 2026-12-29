@@ -22,6 +22,7 @@ option(SDDM "Install configuration for SDDM?" OFF)
 pkg_check_modules(MIRAL miral>=5.5 REQUIRED IMPORTED_TARGET)
 pkg_check_modules(MIRWAYLAND mirwayland REQUIRED IMPORTED_TARGET)
 pkg_check_modules(XKBCOMMON xkbcommon REQUIRED IMPORTED_TARGET)
+pkg_check_modules(GIO gio-2.0 REQUIRED IMPORTED_TARGET)
 find_package(Boost REQUIRED)
 
 add_compile_definitions(MIR_LOG_COMPONENT="miriway")
@@ -36,6 +37,7 @@ add_library(miriwaycommon STATIC
     miriway_ext_workspace_v1.cpp    miriway_ext_workspace_v1.h
     miriway_documenting_store.cpp   miriway_documenting_store.h
     miriway_magnifier.cpp           miriway_magnifier.h
+    miriway_brightness.cpp          miriway_brightness.h
 )
 target_link_libraries(miriwaycommon
     PUBLIC
@@ -43,6 +45,7 @@ target_link_libraries(miriwaycommon
         PkgConfig::XKBCOMMON
     PRIVATE
         PkgConfig::MIRWAYLAND
+        PkgConfig::GIO
 )
 
 add_executable(miriway-shell miriway.cpp miriway_policy.cpp miriway_policy.h)
