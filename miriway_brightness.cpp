@@ -17,6 +17,7 @@
 #include "miriway_brightness.h"
 
 #include <gio/gio.h>
+#include <mir/log.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -46,12 +47,14 @@ bool set_brightness(std::string const& device, std::uint32_t brightness)
     return true;
 }
 
-bool adjust_brightness(fs::path const& root, bool increase)
+bool adjust_brightness(fs::path const& root, std::string const& selected_device, bool increase,
+                       miriway::Brightness::Setter const& setter)
 {
     std::error_code error;
     std::vector<std::pair<int, fs::path>> devices;
     for (fs::directory_iterator it{root, error}, end; !error && it != end; it.increment(error))
     {
+        if (!selected_device.empty() && it->path().filename() != selected_device) continue;
         std::string type;
         std::ifstream{it->path() / "type"} >> type;
         int const priority = type == "firmware" ? 0 : type == "platform" ? 1 : type == "raw" ? 2 : 3;
@@ -68,17 +71,68 @@ bool adjust_brightness(fs::path const& root, bool increase)
         return false;
 
     auto const step = (maximum + 9) / 10;
-    auto const target = increase ? std::min(maximum, current + step) : current > step ? current - step : 0;
-    return set_brightness(device.filename().string(), static_cast<std::uint32_t>(target));
+    auto const target = increase ? std::min(maximum, current + step) :
+        current > step ? current - step : current == 0 ? 0 : 1;
+    return setter(device.filename().string(), static_cast<std::uint32_t>(target));
 }
 }
 
-bool miriway::Brightness::increase() const
+miriway::Brightness::Brightness() : Brightness{"/sys/class/backlight", set_brightness}
 {
-    return adjust_brightness("/sys/class/backlight", true);
 }
 
-bool miriway::Brightness::decrease() const
+miriway::Brightness::Brightness(fs::path root, Setter setter) :
+    root{std::move(root)}, setter{std::move(setter)}, worker{&Brightness::run, this}
 {
-    return adjust_brightness("/sys/class/backlight", false);
+}
+
+miriway::Brightness::~Brightness()
+{
+    {
+        std::lock_guard lock{mutex};
+        stopping = true;
+    }
+    ready.notify_one();
+    worker.join();
+}
+
+void miriway::Brightness::set_device(std::string new_device)
+{
+    std::lock_guard lock{mutex};
+    device = std::move(new_device);
+}
+
+void miriway::Brightness::increase()
+{
+    enqueue(true);
+}
+
+void miriway::Brightness::decrease()
+{
+    enqueue(false);
+}
+
+void miriway::Brightness::enqueue(bool increase)
+{
+    {
+        std::lock_guard lock{mutex};
+        pending.emplace_back(increase, device);
+    }
+    ready.notify_one();
+}
+
+void miriway::Brightness::run()
+{
+    std::unique_lock lock{mutex};
+    for (;;)
+    {
+        ready.wait(lock, [this] { return stopping || !pending.empty(); });
+        if (stopping) return;
+        auto const [increase, selected_device] = std::move(pending.front());
+        pending.pop_front();
+        lock.unlock();
+        if (!adjust_brightness(root, selected_device, increase, setter))
+            mir::log_warning("Failed to %s brightness", increase ? "increase" : "decrease");
+        lock.lock();
+    }
 }

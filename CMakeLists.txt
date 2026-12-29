@@ -48,6 +48,12 @@ target_link_libraries(miriwaycommon
         PkgConfig::GIO
 )
 
+enable_testing()
+add_executable(test-brightness tests/brightness.cpp)
+target_link_libraries(test-brightness miriwaycommon)
+add_test(NAME brightness COMMAND test-brightness)
+set_tests_properties(brightness PROPERTIES TIMEOUT 15)
+
 add_executable(miriway-shell miriway.cpp miriway_policy.cpp miriway_policy.h)
 target_link_libraries(miriway-shell miriwaycommon)
 

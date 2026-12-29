@@ -17,15 +17,43 @@
 #ifndef MIRIWAY_BRIGHTNESS_H
 #define MIRIWAY_BRIGHTNESS_H
 
+#include <condition_variable>
+#include <cstdint>
+#include <deque>
+#include <filesystem>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <utility>
+
 namespace miriway
 {
-// Controls one Linux backlight through D-Bus and the caller's logind session.
-// Methods block until the D-Bus call completes and return false on failure.
 class Brightness
 {
 public:
-    [[nodiscard]] bool increase() const;
-    [[nodiscard]] bool decrease() const;
+    using Setter = std::function<bool(std::string const&, std::uint32_t)>;
+
+    Brightness();
+    Brightness(std::filesystem::path root, Setter setter);
+    ~Brightness();
+
+    void set_device(std::string device);
+    void increase();
+    void decrease();
+
+private:
+    void enqueue(bool increase);
+    void run();
+
+    std::filesystem::path const root;
+    Setter const setter;
+    std::mutex mutex;
+    std::condition_variable ready;
+    std::deque<std::pair<bool, std::string>> pending;
+    std::string device;
+    bool stopping = false;
+    std::thread worker;
 };
 }
 
