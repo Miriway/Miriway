@@ -81,6 +81,14 @@ For example:
 
     command_shell_meta=a:wofi --show drun --location top_left
 
+Brightness can be adjusted in 10% steps with the internal commands
+`@brightness-up` and `@brightness-down`. For example:
+
+```ini
+command_plain=XF86MonBrightnessUp:@brightness-up
+command_plain=XF86MonBrightnessDown:@brightness-down
+```
+
 ### Wayland Protocols Extension
 
 The Wayland ecosystem is built of a collection of Wayland protocol extensions

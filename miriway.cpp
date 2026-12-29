@@ -17,6 +17,7 @@
  */
 
 #include "miriway_app_switcher.h"
+#include "miriway_brightness.h"
 #include "miriway_child_control.h"
 #include "miriway_commands.h"
 #include "miriway_documenting_store.h"
@@ -92,6 +93,8 @@ std::map<std::string, ShellCommands::CmdFunctor> const wm_command =
         { "workspace-end", [](ShellCommands* sc, bool shift) { sc->workspace_end(shift); } },
         { "workspace-up", [](ShellCommands* sc, bool shift) { sc->workspace_up(shift); } },
         { "workspace-down", [](ShellCommands* sc, bool shift) { sc->workspace_down(shift); } },
+        { "brightness-up", [](ShellCommands*, bool) { if (!Brightness{}.increase()) mir::log_warning("Failed to increase brightness"); } },
+        { "brightness-down", [](ShellCommands*, bool) { if (!Brightness{}.decrease()) mir::log_warning("Failed to decrease brightness"); } },
         { "exit", [](ShellCommands* sc, bool shift) { sc->exit(shift); } },
     };
 
