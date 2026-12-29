@@ -72,7 +72,7 @@ sudo apt-add-repository ppa:mir-team/release
 
 Build dependencies:
 ```plain
-sudo apt install libmiral-dev
+sudo apt install libmiral-dev libglib2.0-dev
 ```
 
 Additional runtime dependencies:

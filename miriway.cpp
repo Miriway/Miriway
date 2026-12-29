@@ -17,6 +17,7 @@
  */
 
 #include "miriway_app_switcher.h"
+#include "miriway_brightness.h"
 #include "miriway_child_control.h"
 #include "miriway_commands.h"
 #include "miriway_documenting_store.h"
@@ -176,8 +177,10 @@ public:
         live_config::Store& store,
         std::string const& option,
         std::string const& description,
+        std::map<std::string, ShellCommands::CmdFunctor> const& internal_commands,
         std::function<void(std::vector<std::string> const&)> launch,
         std::optional<std::span<std::string const>> preset = std::nullopt) :
+        internal_commands{internal_commands},
         launch{std::move(launch)}
     {
         auto settings_key = option;
@@ -202,6 +205,7 @@ public:
     }
 
 private:
+    std::map<std::string, ShellCommands::CmdFunctor> const& internal_commands;
     std::function<void (std::vector<std::string> const& command_line)> const launch;
     mutable std::map<xkb_keysym_t, ShellCommands::CmdFunctor> commands;
 
@@ -223,7 +227,7 @@ private:
                 }
                 else
                 {
-                    if (auto const lookup = wm_command.find(command.substr(split+2)); lookup != std::end(wm_command))
+                    if (auto const lookup = internal_commands.find(command.substr(split+2)); lookup != std::end(internal_commands))
                     {
                         commands[key] = lookup->second;
                     }
@@ -505,6 +509,18 @@ int main(int argc, char const* argv[])
     live_config::IniFile config_store;
     auto settings_store = std::make_unique<DocumentingStore>(config_store, settings_file);
 
+    Brightness brightness;
+    ConfigurationOption brightness_device{
+        [&brightness](mir::optional_value<std::string> const& device)
+        {
+            brightness.set_device(device ? device.value() : "");
+        },
+        "brightness-device",
+        "Backlight device name under /sys/class/backlight (default: automatic)"};
+    auto internal_commands = wm_command;
+    internal_commands.emplace("brightness-up", [&brightness](ShellCommands*, bool) { brightness.increase(); });
+    internal_commands.emplace("brightness-down", [&brightness](ShellCommands*, bool) { brightness.decrease(); });
+
     CursorScale cursor_scale{*settings_store};
     OutputFilter output_filter{*settings_store};
 
@@ -544,18 +560,21 @@ int main(int argc, char const* argv[])
         *settings_store,
         "shell-meta",
         "meta <key>:<command> shortcut with shell privileges (may be specified multiple times)",
+        internal_commands,
         [&child_control](auto cmd) { child_control.run_shell(cmd); }};
 
     CommandIndex shell_ctrl_alt{
         *settings_store,
         "shell-ctrl-alt",
         "ctrl-alt <key>:<command> shortcut with shell privileges (may be specified multiple times)",
+        internal_commands,
         [&child_control](auto cmd) { child_control.run_shell(cmd); }};
 
     CommandIndex shell_alt{
         *settings_store,
         "shell-alt",
         "alt <key>:<command> shortcut with shell privileges (may be specified multiple times)",
+        internal_commands,
         [&child_control](auto cmd) { child_control.run_shell(cmd); }};
 
     // `meta`, `alt` and `ctrl_alt` provide a lookup to execute the commands configured by the corresponding
@@ -578,6 +597,7 @@ int main(int argc, char const* argv[])
         *settings_store,
         "meta",
         "meta <key>:<command> shortcut (may be specified multiple times)",
+        internal_commands,
         [&](auto cmd) { child_control.run_app(cmd); },
         meta_presets};
 
@@ -585,6 +605,7 @@ int main(int argc, char const* argv[])
         *settings_store,
         "ctrl-alt",
         "ctrl-alt <key>:<command> shortcut (may be specified multiple times)",
+        internal_commands,
         [&](auto cmd) { child_control.run_app(cmd); },
         ctrl_alt_presets};
 
@@ -592,18 +613,21 @@ int main(int argc, char const* argv[])
         *settings_store,
         "alt",
         "alt <key>:<command> shortcut (may be specified multiple times)",
+        internal_commands,
         [&](auto cmd) { child_control.run_app(cmd); }};
 
     CommandIndex shell_plain{
         *settings_store,
         "shell-plain",
         "unmodified <key>:<command> shortcut with shell privileges (may be specified multiple times)",
+        internal_commands,
         [&child_control](auto cmd) { child_control.run_shell(cmd); }};
 
     CommandIndex plain{
         *settings_store,
         "plain",
         "unmodified <key>:<command> shortcut (may be specified multiple times)",
+        internal_commands,
         [&](auto cmd) { child_control.run_app(cmd); }};
 
     Keymap keymap = getenv("MIRIWAY_SYSTEM_LOCALE1_KEYMAP") ? Keymap::system_locale1() : Keymap{*settings_store};
@@ -652,6 +676,7 @@ int main(int argc, char const* argv[])
         {
             X11Support{},
             pre_init(shell_extension),
+            pre_init(brightness_device),
             extensions,
             display_configuration_options,
             child_control,

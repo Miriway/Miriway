@@ -81,6 +81,20 @@ For example:
 
     command_shell_meta=a:wofi --show drun --location top_left
 
+Brightness can be adjusted in 10% steps with the internal commands
+`@brightness-up` and `@brightness-down`. For example:
+
+```ini
+command_plain=XF86MonBrightnessUp:@brightness-up
+command_plain=XF86MonBrightnessDown:@brightness-down
+```
+
+By default, the first available backlight is selected, preferring firmware over
+platform and raw devices. To choose a specific device instead, set
+`brightness-device` in `miriway-shell.config` to its name as listed in
+`/sys/class/backlight` (for example, `brightness-device=intel_backlight`).
+If the named device is unavailable, no other backlight is used.
+
 ### Wayland Protocols Extension
 
 The Wayland ecosystem is built of a collection of Wayland protocol extensions
